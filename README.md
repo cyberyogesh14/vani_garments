@@ -1,1 +1,0 @@
-# vani_garments

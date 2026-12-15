@@ -1,0 +1,217 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+  --off-white: #fdfaf7;
+  --cream: #f5ece9;
+  --white: #ffffff;
+  --rose: #b4647f;
+  --rose-deep: #8c3d59;
+  --rose-dark: #2f1e25;
+  --rose-soft: #f2dfe5;
+  --rose-lighter: #faf2f4;
+  --champagne: #c59b76;
+  --text: #4a3b41;
+  --muted: #847178;
+  --line: #eadde0;
+  --shadow-soft: 0 20px 50px rgba(72, 42, 54, 0.08);
+  --shadow-card: 0 18px 42px rgba(72, 42, 54, 0.12);
+  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-heading: 'Cormorant Garamond', Georgia, serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 100px;
+}
+
+body {
+  margin: 0;
+  background-color: var(--off-white);
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(235, 206, 215, 0.42), transparent 36%),
+    radial-gradient(circle at 88% 8%, rgba(226, 205, 186, 0.3), transparent 32%);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.7;
+  letter-spacing: 0.1px;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+  color: var(--rose-dark);
+  font-weight: 500;
+  margin: 0;
+  line-height: 1.15;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+img,
+svg {
+  display: block;
+}
+
+::selection {
+  background: var(--rose-soft);
+  color: var(--rose-dark);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.section-wrap {
+  width: min(1200px, 100%);
+  margin: 0 auto;
+  padding-inline: 24px;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--rose-deep);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2.8px;
+  text-transform: uppercase;
+}
+
+.script {
+  font-family: var(--font-heading);
+  color: var(--rose);
+  font-weight: 400;
+  font-style: italic;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 999px;
+  padding: 14px 30px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+  white-space: nowrap;
+}
+
+.button:hover {
+  transform: translateY(-2px);
+}
+
+.button-primary {
+  background: var(--rose-deep);
+  color: #fff;
+}
+
+.button-primary:hover {
+  background: var(--rose-dark);
+  box-shadow: 0 12px 24px rgba(62, 44, 52, 0.16);
+}
+
+.button-outline {
+  border-color: #d7c6c8;
+  background: transparent;
+  color: var(--rose-deep);
+}
+
+.button-outline:hover {
+  border-color: var(--rose-deep);
+  background: var(--rose-lighter);
+}
+
+.button-dark {
+  background: var(--rose-dark);
+  color: #fff;
+}
+
+.button-dark:hover {
+  background: #2d2027;
+}
+
+.icon-button {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.icon-button:hover {
+  background: var(--rose-lighter);
+  color: var(--rose-deep);
+}
+
+.count-bubble {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--rose-deep);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--off-white);
+}
+
+.stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--rose);
+}
+
+:focus-visible {
+  outline: 2px solid var(--rose-deep);
+  outline-offset: 3px;
+}
