@@ -15,6 +15,6 @@ client/.env.*
 # Build & logs
 client/dist/
 dist/
-*.log
+*.logc
 npm-debug.log*
 .DS_Store
