@@ -660,12 +660,11 @@ export default function AdminPanel({ onBackToStore, onCatalogChanged, showToast 
                     ))}
                     <span className="admin-item-pill muted">
                       {order.paymentMethod}
-                      {order.paymentStatus === 'paid'
+                      {order.paymentStatus === 'paid' || order.paymentStatus === 'verified'
                         ? ' · Paid'
-                        : order.paymentMethod === 'Razorpay' && order.paymentStatus
+                        : order.paymentStatus
                           ? ` · ${order.paymentStatus}`
                           : ''}
-                      {order.razorpayPaymentId ? ` · ${order.razorpayPaymentId}` : ''}
                       {order.promoCode ? ` · ${order.promoCode}` : ''}
                     </span>
                   </div>

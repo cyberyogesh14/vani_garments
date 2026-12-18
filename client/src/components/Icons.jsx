@@ -94,6 +94,21 @@ export const ShieldIcon = (props) => (
   </Icon>
 )
 
+export const EyeIcon = (props) => (
+  <Icon {...props}>
+    <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" />
+    <circle cx="12" cy="12" r="2.7" />
+  </Icon>
+)
+
+export const EyeOffIcon = (props) => (
+  <Icon {...props}>
+    <path d="M3 3l18 18" />
+    <path d="M10.6 6.3A11.5 11.5 0 0 1 12 6c6.5 0 10 6 10 6a16 16 0 0 1-3.8 4.4M9.5 9.6A2.7 2.7 0 0 0 12 14.7c.8 0 1.6-.4 2.1-1" />
+    <path d="M6.2 6.3C2.8 8.2 2 12 2 12s3.5 6 10 6c1.7 0 3.2-.4 4.6-1" />
+  </Icon>
+)
+
 export const SparkleIcon = (props) => (
   <Icon {...props}>
     <path d="M12 3c.8 4.6 2.4 6.2 7 7-4.6.8-6.2 2.4-7 7-.8-4.6-2.4-6.2-7-7 4.6-.8 6.2-2.4 7-7Z" />

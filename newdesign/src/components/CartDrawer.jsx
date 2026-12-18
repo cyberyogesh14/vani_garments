@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   BagIcon,
   CheckIcon,
@@ -11,7 +11,6 @@ import {
 import ProductVisual from './ProductVisual.jsx'
 import { formatPrice } from '../data/products.js'
 import { apiRequest } from '../lib/api.js'
-import { loadRazorpayScript } from '../lib/razorpay.js'
 
 export default function CartDrawer({
   open,
@@ -35,7 +34,6 @@ export default function CartDrawer({
   const [confirmedOrder, setConfirmedOrder] = useState(null)
   const [saveAddress, setSaveAddress] = useState(true)
   const [acceptedTerms, setAcceptedTerms] = useState(true)
-  const [razorpayConfig, setRazorpayConfig] = useState({ loaded: false, razorpayEnabled: true })
   const [form, setForm] = useState({
     customerName: null,
     email: null,
@@ -43,28 +41,8 @@ export default function CartDrawer({
     address: null,
     city: null,
     promoCode: '',
-    paymentMethod: 'Razorpay',
+    paymentMethod: 'COD',
   })
-
-  useEffect(() => {
-    if (!open || step !== 'checkout') return
-    let active = true
-    apiRequest('/api/orders/payment-config')
-      .then((cfg) => {
-        if (!active) return
-        const enabled = Boolean(cfg?.razorpayEnabled)
-        setRazorpayConfig({ loaded: true, razorpayEnabled: enabled })
-        if (enabled) {
-          loadRazorpayScript()
-        }
-      })
-      .catch(() => {
-        if (active) setRazorpayConfig((prev) => ({ ...prev, loaded: true }))
-      })
-    return () => {
-      active = false
-    }
-  }, [open, step])
 
   const defaultAddr =
     customer?.addresses?.find((a) => a.isDefault) || customer?.addresses?.[0] || null
@@ -141,7 +119,7 @@ export default function CartDrawer({
       address: null,
       city: null,
       promoCode: '',
-      paymentMethod: 'Razorpay',
+      paymentMethod: 'COD',
     })
     if (onOrderComplete) onOrderComplete(order)
   }
@@ -165,76 +143,6 @@ export default function CartDrawer({
         price: item.product.price,
         qty: item.qty,
       })),
-    }
-
-    if (checkoutValues.paymentMethod === 'Razorpay') {
-      try {
-        const scriptReady = await loadRazorpayScript()
-        if (!scriptReady || typeof window.Razorpay !== 'function') {
-          throw new Error('Unable to load Razorpay Checkout. Please check your connection and try again.')
-        }
-
-        const session = await apiRequest('/api/orders/razorpay/create', {
-          method: 'POST',
-          auth: 'customer',
-          body: JSON.stringify(orderPayload),
-        })
-
-        const rzp = new window.Razorpay({
-          key: session.keyId,
-          amount: session.amount,
-          currency: session.currency || 'INR',
-          name: 'Vani Garments',
-          description: `Order ${session.orderNumber}`,
-          order_id: session.razorpayOrderId,
-          prefill: session.prefill || {
-            name: checkoutValues.customerName,
-            email: checkoutValues.email,
-            contact: checkoutValues.phone,
-          },
-          notes: {
-            orderNumber: session.orderNumber,
-          },
-          theme: {
-            color: '#8c3d59',
-          },
-          modal: {
-            ondismiss: () => {
-              setSubmitting(false)
-              setError('Payment cancelled. Your bag is saved — you can try again anytime.')
-            },
-          },
-          handler: async (response) => {
-            try {
-              const verifiedOrder = await apiRequest('/api/orders/razorpay/verify', {
-                method: 'POST',
-                auth: 'customer',
-                body: JSON.stringify({
-                  razorpay_order_id: response.razorpay_order_id,
-                  razorpay_payment_id: response.razorpay_payment_id,
-                  razorpay_signature: response.razorpay_signature,
-                }),
-              })
-              finalizeConfirmedOrder(verifiedOrder)
-            } catch (verifyErr) {
-              setError(verifyErr.message)
-            } finally {
-              setSubmitting(false)
-            }
-          },
-        })
-
-        rzp.on('payment.failed', (resp) => {
-          setSubmitting(false)
-          setError(resp?.error?.description || 'Payment failed. Please try another method or retry.')
-        })
-
-        rzp.open()
-      } catch (err) {
-        setError(err.message)
-        setSubmitting(false)
-      }
-      return
     }
 
     try {
@@ -285,11 +193,6 @@ export default function CartDrawer({
               <strong>{formatPrice(confirmedOrder.total)}</strong> has been{' '}
               {confirmedOrder.paymentStatus === 'paid' ? 'paid and confirmed' : 'received'}.
             </p>
-            {confirmedOrder.razorpayPaymentId && (
-              <p style={{ fontSize: '0.82rem', opacity: 0.78 }}>
-                Razorpay Payment ID: {confirmedOrder.razorpayPaymentId}
-              </p>
-            )}
             <button className="button button-primary" type="button" onClick={handleClose}>
               Continue shopping
             </button>
@@ -438,14 +341,8 @@ export default function CartDrawer({
                   value={checkoutValues.paymentMethod}
                   onChange={(e) => setForm((p) => ({ ...p, paymentMethod: e.target.value }))}
                 >
-                  <option value="Razorpay">Pay Online (Razorpay — UPI, Card, Netbanking)</option>
                   <option value="COD">Cash on Delivery</option>
                 </select>
-                {checkoutValues.paymentMethod === 'Razorpay' && razorpayConfig.loaded && !razorpayConfig.razorpayEnabled && (
-                  <p className="checkout-error">
-                    Razorpay keys are not configured on the server yet. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to server/.env or select Cash on Delivery.
-                  </p>
-                )}
               </div>
               <label className="checkout-terms-row">
                 <input
@@ -501,13 +398,7 @@ export default function CartDrawer({
                   Back
                 </button>
                 <button className="button button-primary drawer-checkout" type="submit" disabled={submitting}>
-                  {submitting
-                    ? checkoutValues.paymentMethod === 'Razorpay'
-                      ? 'Opening Razorpay...'
-                      : 'Placing order...'
-                    : checkoutValues.paymentMethod === 'Razorpay'
-                      ? `Pay ${formatPrice(total)}`
-                      : 'Place order'}
+                  {submitting ? 'Placing order...' : 'Place order'}
                 </button>
               </div>
             </div>

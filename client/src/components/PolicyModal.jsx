@@ -19,7 +19,7 @@ export default function PolicyModal({ activePolicy, onSelectPolicy, onClose }) {
 
         <div className="policy-head">
           <FlowerIcon size={24} className="brand-flower" />
-          <p className="eyebrow">Vani Garments · Legal &amp; Razorpay Checkout Policies</p>
+          <p className="eyebrow">Vani Garments · Store &amp; Checkout Policies</p>
           <h2>
             Store <span className="script">policies</span> &amp; terms
           </h2>
@@ -64,21 +64,19 @@ export default function PolicyModal({ activePolicy, onSelectPolicy, onClose }) {
                 variations may occur due to screen calibration or small-batch artisanal dyeing.
               </p>
 
-              <h4>3. Online Payments via Razorpay</h4>
+              <h4>3. Payments (UPI &amp; Cash on Delivery)</h4>
               <p>
-                Online payments (UPI, Credit/Debit Cards, Netbanking, and supported Wallets) are
-                processed securely through <strong>Razorpay Software Private Limited</strong>, a PCI-DSS
-                compliant payment gateway. By choosing Razorpay at checkout, you authorize Razorpay to
-                process the transaction amount shown on the order summary. Vani Garments does not store
-                your card number, CVV, bank credentials, or UPI PIN.
+                We accept <strong>Manual UPI QR payments</strong> and <strong>Cash on Delivery (COD)</strong>.
+                For UPI orders, please pay the exact order total using your UPI app and submit your
+                valid UTR / Transaction ID at checkout. Vani Garments never asks for or stores your UPI
+                PIN or banking passwords.
               </p>
 
               <h4>4. Order Confirmation &amp; Stock Availability</h4>
               <p>
-                Prepaid orders are confirmed only upon successful Razorpay payment authorization and
-                server-side signature verification. In the rare event an item becomes unavailable after
-                payment capture, we will notify you promptly and issue a full refund to your original
-                payment method.
+                UPI orders are verified manually against our UPI account before dispatch. In the rare
+                event an item becomes unavailable after payment verification, we will notify you promptly
+                and issue a full refund to your UPI / bank account.
               </p>
 
               <h4>5. Intellectual Property &amp; Governing Law</h4>
@@ -95,7 +93,7 @@ export default function PolicyModal({ activePolicy, onSelectPolicy, onClose }) {
               <h3>Refund &amp; Cancellation Policy</h3>
               <p>
                 We want you to love every piece from <strong>Vani Garments</strong>. Please review our
-                cancellation, return, and Razorpay refund timelines below.
+                cancellation, return, and refund timelines below.
               </p>
 
               <h4>1. Order Cancellations</h4>
@@ -105,8 +103,7 @@ export default function PolicyModal({ activePolicy, onSelectPolicy, onClose }) {
                   cancelled directly from your Account → Orders panel before dispatch.
                 </li>
                 <li>
-                  <strong>Prepaid Razorpay Orders:</strong> Because prepaid orders are confirmed
-                  immediately upon payment verification, please email{' '}
+                  <strong>Prepaid UPI Orders:</strong> Please email{' '}
                   <a href="mailto:hello@vanigarments.in">hello@vanigarments.in</a> or call{' '}
                   <strong>+91 9254112289</strong> with your Order Number within 12 hours (and before
                   dispatch) to request cancellation.
@@ -120,21 +117,15 @@ export default function PolicyModal({ activePolicy, onSelectPolicy, onClose }) {
                 packaging intact.
               </p>
 
-              <h4>3. Refund Timeline (Razorpay &amp; Bank Transfers)</h4>
+              <h4>3. Refund Timeline (UPI &amp; Bank Transfers)</h4>
               <ul>
                 <li>
-                  Approved refunds for prepaid orders are initiated to the{' '}
-                  <strong>original payment method via Razorpay</strong> (UPI, Card, Netbanking, or
-                  Wallet).
+                  Approved refunds for prepaid UPI orders are initiated directly via{' '}
+                  <strong>UPI / Bank Transfer</strong> to your source account.
                 </li>
                 <li>
                   Once initiated, refunds typically reflect within <strong>5–7 business days</strong>,
-                  depending on your issuing bank or UPI provider.
-                </li>
-                <li>
-                  If an amount was debited during an interrupted or failed Razorpay checkout session and
-                  no order was confirmed, the funds are automatically reversed by Razorpay/your bank
-                  within 5–7 business days.
+                  depending on your bank or UPI provider.
                 </li>
               </ul>
             </div>
@@ -182,18 +173,18 @@ export default function PolicyModal({ activePolicy, onSelectPolicy, onClose }) {
                 <li>Order &amp; preference history: saved addresses, wishlist, bag items, and order records.</li>
               </ul>
 
-              <h4>2. Payment Security (Razorpay)</h4>
+              <h4>2. Payment Verification Data</h4>
               <p>
-                All online payments are processed over encrypted HTTPS/TLS connections directly by{' '}
-                <strong>Razorpay</strong>. Vani Garments only stores Razorpay transaction reference IDs
-                (Order ID and Payment ID) for verification, customer support, and refund reconciliation.
+                For manual UPI payments, Vani Garments stores only your submitted UPI Transaction ID /
+                UTR and optional payment screenshot solely for payment verification, customer support,
+                and refund reconciliation.
               </p>
 
               <h4>3. Cookies &amp; Third-Party Integrations</h4>
               <p>
-                We use secure <code>httpOnly</code> session cookies for account login, optional Google
-                Sign-In for authentication, and Razorpay Checkout for payments. We never sell or rent
-                your personal information to third parties.
+                We use secure <code>httpOnly</code> session cookies for account login and optional Google
+                Sign-In for authentication. We never sell or rent your personal information to third
+                parties.
               </p>
 
               <h4>4. Your Rights</h4>
@@ -208,7 +199,7 @@ export default function PolicyModal({ activePolicy, onSelectPolicy, onClose }) {
             <div className="policy-section">
               <h3>Contact &amp; Grievance Support</h3>
               <p>
-                Need help with sizing, an existing order, or a Razorpay payment inquiry? Reach out to our
+                Need help with sizing, an existing order, or a payment inquiry? Reach out to our
                 customer care team directly.
               </p>
               <div className="policy-contact-card">
@@ -216,11 +207,11 @@ export default function PolicyModal({ activePolicy, onSelectPolicy, onClose }) {
                 <div><strong>Email:</strong> <a href="mailto:hello@vanigarments.in">hello@vanigarments.in</a></div>
                 <div><strong>Phone:</strong> +91 9254112289</div>
                 <div><strong>Support Hours:</strong> Monday – Saturday, 10:00 AM – 6:00 PM IST</div>
-                <div><strong>Payment Partner:</strong> Razorpay (UPI, Cards, Netbanking, Wallets)</div>
+                <div><strong>Payment Methods:</strong> UPI QR &amp; Cash on Delivery (COD)</div>
               </div>
               <p>
                 For payment or refund questions, please include your Order Number (e.g.,{' '}
-                <code>BB-...</code>) and Razorpay Payment ID (e.g., <code>pay_...</code>) if available.
+                <code>BB-...</code>) and UPI Transaction ID / UTR if available.
               </p>
             </div>
           )}
@@ -228,7 +219,7 @@ export default function PolicyModal({ activePolicy, onSelectPolicy, onClose }) {
 
         <div className="policy-footer">
           <span className="policy-secure-badge">
-            <ShieldIcon size={15} /> Secured by Razorpay · Vani Garments
+            <ShieldIcon size={15} /> Verified Checkout · Vani Garments
           </span>
           <button type="button" className="button button-primary" onClick={onClose}>
             Close

@@ -662,9 +662,7 @@ export default function AuthModal({
                       <div className="auth-order-meta">
                         <strong>{formatPrice(order.total)}</strong>
                         <span>
-                          {order.paymentMethod === 'Razorpay' && order.paymentStatus === 'paid'
-                            ? 'Paid via Razorpay'
-                            : order.paymentMethod || 'COD'}{' '}
+                          {order.paymentMethod || 'COD'}{' '}
                           · {new Date(order.createdAt).toLocaleDateString()}
                         </span>
                       </div>

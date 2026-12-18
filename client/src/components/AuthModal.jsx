@@ -662,9 +662,9 @@ export default function AuthModal({
                       <div className="auth-order-meta">
                         <strong>{formatPrice(order.total)}</strong>
                         <span>
-                          {order.paymentMethod === 'Razorpay' && order.paymentStatus === 'paid'
-                            ? 'Paid via Razorpay'
-                            : order.paymentMethod || 'COD'}{' '}
+                          {order.paymentMethod === 'UPI'
+                            ? `UPI · ${order.paymentStatus === 'verified' ? 'Payment verified' : order.paymentStatus === 'rejected' ? 'Payment rejected' : 'Payment pending verification'}`
+                            : (order.paymentMethod || 'COD')}{' '}
                           · {new Date(order.createdAt).toLocaleDateString()}
                         </span>
                       </div>
@@ -674,6 +674,21 @@ export default function AuthModal({
                       <p className="auth-order-address">
                         {order.address}, {order.city}
                       </p>
+                      {order.paymentMethod === 'UPI' && (
+                        <div className="auth-payment-note">
+                          <span className={`auth-status-pill status-${order.paymentStatus === 'verified' ? 'delivered' : order.paymentStatus === 'rejected' ? 'cancelled' : 'pending'}`}>
+                            {order.paymentStatus === 'verified' ? 'Payment verified' : order.paymentStatus === 'rejected' ? 'Payment rejected' : 'Payment pending verification'}
+                          </span>
+                          {order.transactionId && <span className="admin-wa-detail">UTR: {order.transactionId}</span>}
+                          {order.paymentStatus === 'pending' && <p className="auth-payment-help">We’re manually checking your UPI transaction. This usually happens after we confirm the amount in our UPI account.</p>}
+                          {order.paymentStatus === 'rejected' && (
+                            <p className="auth-payment-help auth-payment-help-error">
+                              {order.paymentRejectionReason ? `Reason: ${order.paymentRejectionReason}. ` : ''}
+                              Please contact support with your UTR, or place a new order and submit the correct transaction ID after paying.
+                            </p>
+                          )}
+                        </div>
+                      )}
                       {order.status === 'pending' && (
                         <div className="auth-order-footer">
                           <button

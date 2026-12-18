@@ -39,27 +39,20 @@ export function createApp() {
           scriptSrc: [
             "'self'",
             'https://accounts.google.com/gsi/client',
-            'https://checkout.razorpay.com',
           ],
           frameSrc: [
             "'self'",
             'https://accounts.google.com',
-            'https://api.razorpay.com',
-            'https://checkout.razorpay.com',
           ],
           connectSrc: [
             "'self'",
             'https://accounts.google.com',
-            'https://api.razorpay.com',
-            'https://checkout.razorpay.com',
-            'https://lumberjack.razorpay.com',
           ],
           imgSrc: [
             "'self'",
             'data:',
             'https://res.cloudinary.com',
             'https://lh3.googleusercontent.com',
-            'https://cdn.razorpay.com',
           ],
           styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
           fontSrc: ["'self'", 'https://fonts.gstatic.com'],
@@ -72,20 +65,21 @@ export function createApp() {
     })
   );
   app.use(compression({ threshold: 1024 }));
+  const allowedOrigins = process.env.CLIENT_URL
+    ? process.env.CLIENT_URL.split(',').map((s) => s.trim()).filter(Boolean)
+    : null;
   app.use(
     cors({
-      origin: process.env.CLIENT_URL ? process.env.CLIENT_URL.split(',') : '*',
+      origin: (origin, callback) => {
+        if (!origin || !allowedOrigins || allowedOrigins.includes(origin)) {
+          return callback(null, true);
+        }
+        return callback(null, false);
+      },
       credentials: true,
     })
   );
-  app.use(
-    express.json({
-      limit: '1mb',
-      verify: (req, _res, buf) => {
-        req.rawBody = buf;
-      },
-    })
-  );
+  app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_req, res) => {
     const dbConnected = mongoose.connection.readyState === 1;
@@ -151,6 +145,15 @@ export async function startServer({ seed = true } = {}) {
 
   const server = app.listen(PORT, () => {
     console.log(`Vani Garments API worker ${process.pid} listening on http://localhost:${PORT}`);
+  });
+
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      console.error(`Port ${PORT} is already in use. Stop the existing process on this port or set a different PORT.`);
+    } else {
+      console.error('Server listen error:', err.message);
+    }
+    process.exit(1);
   });
 
   // Tune HTTP timeouts for reverse proxies & bursty concurrent traffic

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { apiRequest } from '../lib/api.js'
 import { formatPrice } from '../data/products.js'
 import ProductVisual from './ProductVisual.jsx'
-import { CheckIcon, CloseIcon, FlowerIcon, SearchIcon, TrashIcon } from './Icons.jsx'
+import { CheckIcon, CloseIcon, EyeIcon, EyeOffIcon, FlowerIcon, SearchIcon, TrashIcon } from './Icons.jsx'
 
 const GARMENT_TYPES = ['dress', 'coord', 'top', 'skirt', 'slip', 'kurta', 'jacket']
 const CATEGORIES = ['Dresses', 'Tops', 'Skirts', 'Co-ords', 'Ethnic', 'Outerwear']
@@ -55,6 +55,7 @@ export default function AdminPanel({ onBackToStore, onCatalogChanged, showToast 
     email: '',
     password: '',
   })
+  const [showPassword, setShowPassword] = useState(false)
   const [otpRequired, setOtpRequired] = useState(false)
   const [adminOtp, setAdminOtp] = useState('')
   const [loginInfo, setLoginInfo] = useState('')
@@ -84,7 +85,14 @@ export default function AdminPanel({ onBackToStore, onCatalogChanged, showToast 
   const [productForm, setProductForm] = useState(EMPTY_PRODUCT)
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
   const [savingProduct, setSavingProduct] = useState(false)
-  const [retryingWhatsappId, setRetryingWhatsappId] = useState(null)
+
+  // UPI verification
+  const [paymentFilter, setPaymentFilter] = useState('all')
+  const [paymentSearch, setPaymentSearch] = useState('')
+  const [verifyingId, setVerifyingId] = useState(null)
+  const [rejectingId, setRejectingId] = useState(null)
+  const [rejectReason, setRejectReason] = useState('')
+  const [rejectOpenId, setRejectOpenId] = useState(null)
 
   const fetchAdminBundle = useCallback(async () => {
     const [ov, ord, prod, cust, sub] = await Promise.all([
@@ -240,23 +248,42 @@ export default function AdminPanel({ onBackToStore, onCatalogChanged, showToast 
     }
   }
 
-  const handleRetryWhatsApp = async (orderId) => {
-    setRetryingWhatsappId(orderId)
+  const handleVerifyPayment = async (orderId) => {
+    if (!window.confirm('Verify this UPI payment after checking the actual transaction in your UPI account?')) return
+    setVerifyingId(orderId)
     try {
-      const res = await apiRequest(`/api/orders/${orderId}/whatsapp-retry`, {
-        method: 'POST',
-      })
-      if (res?.order) {
-        setOrders((prev) => prev.map((o) => (o._id === orderId ? res.order : o)))
-      }
-      showToast(`WhatsApp notification sent${res?.messageId ? ` (${res.messageId})` : ''}`)
+      const updated = await apiRequest(`/api/orders/${orderId}/payment/verify`, { method: 'PATCH' })
+      setOrders((prev) => prev.map((o) => (o._id === orderId ? updated : o)))
+      showToast(`Payment verified for ${updated.orderNumber}`)
+      loadData()
     } catch (err) {
-      if (err.data?.order) {
-        setOrders((prev) => prev.map((o) => (o._id === orderId ? err.data.order : o)))
-      }
       showToast(err.message)
     } finally {
-      setRetryingWhatsappId(null)
+      setVerifyingId(null)
+    }
+  }
+
+  const handleRejectPayment = async (orderId) => {
+    const reason = rejectReason.trim()
+    if (reason.length < 5) {
+      showToast('Please enter a rejection reason (min 5 characters).')
+      return
+    }
+    setRejectingId(orderId)
+    try {
+      const updated = await apiRequest(`/api/orders/${orderId}/payment/reject`, {
+        method: 'PATCH',
+        body: JSON.stringify({ reason }),
+      })
+      setOrders((prev) => prev.map((o) => (o._id === orderId ? updated : o)))
+      setRejectOpenId(null)
+      setRejectReason('')
+      showToast(`Payment rejected for ${updated.orderNumber}`)
+      loadData()
+    } catch (err) {
+      showToast(err.message)
+    } finally {
+      setRejectingId(null)
     }
   }
 
@@ -436,6 +463,23 @@ export default function AdminPanel({ onBackToStore, onCatalogChanged, showToast 
   const visibleOrders =
     orderFilter === 'all' ? orders : orders.filter((o) => o.status === orderFilter)
 
+  const upiOrders = useMemo(() => orders.filter((o) => o.paymentMethod === 'UPI'), [orders])
+  const visibleUpiOrders = useMemo(() => {
+    const q = paymentSearch.trim().toLowerCase()
+    return upiOrders.filter((o) => {
+      const statusOk =
+        paymentFilter === 'all' ||
+        (paymentFilter === 'pending' && o.paymentStatus === 'pending') ||
+        (paymentFilter === 'verified' && o.paymentStatus === 'verified') ||
+        (paymentFilter === 'rejected' && o.paymentStatus === 'rejected')
+      if (!statusOk) return false
+      if (!q) return true
+      return [o.orderNumber, o.customerName, o.phone, o.email, o.transactionId]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q))
+    })
+  }, [upiOrders, paymentFilter, paymentSearch])
+
   const visibleProducts = useMemo(() => {
     const q = productSearch.trim().toLowerCase()
     if (!q) return products
@@ -523,14 +567,26 @@ export default function AdminPanel({ onBackToStore, onCatalogChanged, showToast 
               </div>
               <div className="checkout-field">
                 <label htmlFor="admin-password">Password</label>
-                <input
-                  id="admin-password"
-                  type="password"
-                  required
-                  value={loginForm.password}
-                  onChange={(e) => setLoginForm((p) => ({ ...p, password: e.target.value }))}
-                  placeholder="Enter admin password"
-                />
+                <div className="password-input-wrap">
+                  <input
+                    id="admin-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={loginForm.password}
+                    onChange={(e) => setLoginForm((p) => ({ ...p, password: e.target.value }))}
+                    placeholder="Enter admin password"
+                  />
+                  <button
+                    type="button"
+                    className="password-toggle"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-pressed={showPassword}
+                    title={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
+                  </button>
+                </div>
               </div>
               {loginError && <p className="checkout-error">{loginError}</p>}
               <button
@@ -598,6 +654,7 @@ export default function AdminPanel({ onBackToStore, onCatalogChanged, showToast 
       <div className="admin-tabs">
         {[
           { id: 'orders', label: `Orders (${orders.length})` },
+      { id: 'payments', label: `UPI Verification (${orders.filter(o=>o.paymentMethod==='UPI').length})` },
           { id: 'products', label: `Collection (${products.length})` },
           { id: 'customers', label: `Customers (${customers.length})` },
           { id: 'subscribers', label: `Subscribers (${subscribers.length})` },
@@ -681,68 +738,146 @@ export default function AdminPanel({ onBackToStore, onCatalogChanged, showToast 
                     ))}
                     <span className="admin-item-pill muted">
                       {order.paymentMethod}
-                      {order.paymentStatus === 'paid'
-                        ? ' · Paid'
-                        : order.paymentMethod === 'Razorpay' && order.paymentStatus
-                          ? ` · ${order.paymentStatus}`
-                          : ''}
-                      {order.razorpayPaymentId ? ` · ${order.razorpayPaymentId}` : ''}
+                      {order.paymentStatus ? ` · ${order.paymentStatus}` : ''}
+                      {order.transactionId ? ` · UTR: ${order.transactionId}` : ''}
                       {order.promoCode ? ` · ${order.promoCode}` : ''}
                     </span>
                   </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
-                  {(() => {
-                    const wa = order.whatsappNotification || {}
-                    const waStatus = wa.status || 'pending'
-                    const waTimestamp = wa.sentAt || wa.lastAttemptAt
-                    const canRetryWa =
-                      waStatus !== 'sent' &&
-                      order.status !== 'cancelled' &&
-                      order.paymentStatus !== 'failed' &&
-                      order.paymentStatus !== 'refunded' &&
-                      !(order.paymentMethod === 'Razorpay' && order.paymentStatus !== 'paid')
+      {tab === 'payments' && (
+        <div className="admin-section">
+          <div className="admin-bar">
+            <h2>UPI Payment Verification</h2>
+            <div className="admin-bar-tools">
+              <label className="shop-search admin-search-box">
+                <SearchIcon size={16} />
+                <input
+                  type="search"
+                  value={paymentSearch}
+                  placeholder="Search order / phone / UTR..."
+                  aria-label="Search UPI payments"
+                  onChange={(e) => setPaymentSearch(e.target.value)}
+                />
+              </label>
+            </div>
+          </div>
+          <div className="admin-filter-pills" style={{ marginBottom: '1rem' }}>
+            {[
+              { id: 'all', label: 'All payments' },
+              { id: 'pending', label: 'Pending verification' },
+              { id: 'verified', label: 'Verified' },
+              { id: 'rejected', label: 'Rejected' },
+            ].map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                className={`filter-chip ${paymentFilter === f.id ? 'is-active' : ''}`}
+                onClick={() => setPaymentFilter(f.id)}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
 
-                    return (
-                      <div className="admin-order-wa">
-                        <div className="admin-order-wa-meta">
-                          <span className={`admin-wa-pill status-${waStatus}`}>
-                            WhatsApp: {waStatus}
-                          </span>
-                          {wa.messageId && (
-                            <span className="admin-wa-detail">
-                              Message ID: <code>{wa.messageId}</code>
-                            </span>
-                          )}
-                          {waTimestamp && (
-                            <span className="admin-wa-detail">
-                              {waStatus === 'sent' ? 'Sent' : 'Last attempt'}:{' '}
-                              {new Date(waTimestamp).toLocaleString()}
-                            </span>
-                          )}
-                          {waStatus === 'failed' && wa.errorMessage && (
-                            <span className="admin-wa-error">
-                              {wa.errorCode ? `[${wa.errorCode}] ` : ''}
-                              {wa.errorMessage}
-                            </span>
-                          )}
-                        </div>
-                        {canRetryWa && (waStatus === 'failed' || waStatus === 'pending') && (
-                          <button
-                            type="button"
-                            className="button button-outline admin-wa-retry-btn"
-                            disabled={retryingWhatsappId === order._id}
-                            onClick={() => handleRetryWhatsApp(order._id)}
-                          >
-                            {retryingWhatsappId === order._id
-                              ? 'Sending...'
-                              : waStatus === 'failed'
-                                ? 'Retry notification'
-                                : 'Send notification'}
-                          </button>
-                        )}
+          <p className="admin-note">Manual check required: verify the UTR in your actual UPI account before approving. A UTR or screenshot is not automatic proof of payment.</p>
+
+          {visibleUpiOrders.length === 0 ? (
+            <div className="empty-state">
+              <span>✧</span>
+              <h3>No UPI payments found</h3>
+              <p>Manual UPI orders matching this filter will appear here.</p>
+            </div>
+          ) : (
+            <div className="admin-orders-list">
+              {visibleUpiOrders.map((order) => (
+                <article className="admin-order-card" key={order._id}>
+                  <div className="admin-order-head">
+                    <div>
+                      <span className="admin-order-num">{order.orderNumber}</span>
+                      <h3>{order.customerName}</h3>
+                      <p>{order.phone} · {order.email}</p>
+                      <p className="admin-order-address">{order.address}, {order.city}</p>
+                    </div>
+                    <div className="admin-order-controls">
+                      <strong className="admin-order-total">{formatPrice(order.total)}</strong>
+                      <span className={`auth-status-pill status-${order.paymentStatus === 'verified' ? 'delivered' : order.paymentStatus === 'rejected' ? 'cancelled' : 'pending'}`}>
+                        {order.paymentStatus === 'pending' ? 'Pending verification' : order.paymentStatus}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="admin-order-items">
+                    <span className="admin-item-pill"><strong>UTR / Txn ID:</strong>&nbsp;{order.transactionId || '—'}</span>
+                    <span className="admin-item-pill muted">Order date: {new Date(order.createdAt).toLocaleString()}</span>
+                    <span className="admin-item-pill muted">Order status: {order.status}</span>
+                  </div>
+
+                  {order.paymentScreenshotUrl && (
+                    <div className="admin-payment-proof">
+                      <p className="admin-photo-title">Payment screenshot</p>
+                      <a href={order.paymentScreenshotUrl} target="_blank" rel="noreferrer" className="admin-proof-link">
+                        <img src={order.paymentScreenshotUrl} alt={`Payment proof for ${order.orderNumber}`} className="admin-proof-thumb" loading="lazy" />
+                      </a>
+                    </div>
+                  )}
+
+                  {order.paymentRejectionReason && (
+                    <p className="admin-wa-error" style={{ marginTop: '0.5rem' }}><strong>Rejection reason:</strong> {order.paymentRejectionReason}</p>
+                  )}
+
+                  <div className="admin-payment-actions">
+                    {order.paymentStatus === 'pending' && (
+                      <>
+                        <button
+                          type="button"
+                          className="button button-primary"
+                          disabled={verifyingId === order._id}
+                          onClick={() => handleVerifyPayment(order._id)}
+                        >
+                          {verifyingId === order._id ? 'Verifying...' : 'Verify payment'}
+                        </button>
+                        <button
+                          type="button"
+                          className="button button-outline"
+                          onClick={() => { setRejectOpenId(rejectOpenId === order._id ? null : order._id); setRejectReason('') }}
+                        >
+                          Reject payment
+                        </button>
+                      </>
+                    )}
+                    {order.paymentStatus === 'verified' && (
+                      <span className="admin-wa-detail">Verified by {order.paymentVerifiedBy || 'admin'}{order.paymentVerifiedAt ? ` on ${new Date(order.paymentVerifiedAt).toLocaleString()}` : ''}</span>
+                    )}
+                    {order.paymentStatus === 'rejected' && (
+                      <span className="admin-wa-detail">Rejected. Customer was notified with reason.</span>
+                    )}
+                  </div>
+
+                  {rejectOpenId === order._id && order.paymentStatus === 'pending' && (
+                    <div className="admin-reject-box">
+                      <label className="checkout-field">
+                        <span>Rejection reason (required)</span>
+                        <textarea
+                          rows={3}
+                          value={rejectReason}
+                          onChange={(e) => setRejectReason(e.target.value)}
+                          placeholder="e.g. UTR not found in UPI account / amount mismatch / duplicate screenshot"
+                        />
+                      </label>
+                      <div className="checkout-actions">
+                        <button type="button" className="button button-outline" onClick={() => { setRejectOpenId(null); setRejectReason('') }}>Cancel</button>
+                        <button type="button" className="button button-dark" disabled={rejectingId === order._id} onClick={() => handleRejectPayment(order._id)}>
+                          {rejectingId === order._id ? 'Rejecting...' : 'Confirm rejection'}
+                        </button>
                       </div>
-                    )
-                  })()}
+                    </div>
+                  )}
                 </article>
               ))}
             </div>

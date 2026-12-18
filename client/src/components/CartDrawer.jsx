@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   BagIcon,
   CheckIcon,
@@ -11,7 +11,6 @@ import {
 import ProductVisual from './ProductVisual.jsx'
 import { formatPrice } from '../data/products.js'
 import { apiRequest } from '../lib/api.js'
-import { loadRazorpayScript } from '../lib/razorpay.js'
 
 export default function CartDrawer({
   open,
@@ -35,35 +34,16 @@ export default function CartDrawer({
   const [confirmedOrder, setConfirmedOrder] = useState(null)
   const [saveAddress, setSaveAddress] = useState(true)
   const [acceptedTerms, setAcceptedTerms] = useState(true)
-  const [razorpayConfig, setRazorpayConfig] = useState({ loaded: false, razorpayEnabled: true })
   const [form, setForm] = useState({
     customerName: null,
     email: null,
     phone: null,
     address: null,
     city: null,
-    paymentMethod: 'Razorpay',
+    paymentMethod: 'UPI',
+    transactionId: '',
   })
-
-  useEffect(() => {
-    if (!open || step !== 'checkout') return
-    let active = true
-    apiRequest('/api/orders/payment-config')
-      .then((cfg) => {
-        if (!active) return
-        const enabled = Boolean(cfg?.razorpayEnabled)
-        setRazorpayConfig({ loaded: true, razorpayEnabled: enabled })
-        if (enabled) {
-          loadRazorpayScript()
-        }
-      })
-      .catch(() => {
-        if (active) setRazorpayConfig((prev) => ({ ...prev, loaded: true }))
-      })
-    return () => {
-      active = false
-    }
-  }, [open, step])
+  const [paymentScreenshot, setPaymentScreenshot] = useState(null)
 
   const defaultAddr =
     customer?.addresses?.find((a) => a.isDefault) || customer?.addresses?.[0] || null
@@ -75,6 +55,7 @@ export default function CartDrawer({
     address: form.address ?? defaultAddr?.line1 ?? '',
     city: form.city ?? defaultAddr?.city ?? '',
     paymentMethod: form.paymentMethod,
+    transactionId: form.transactionId,
   }
 
   const addressAlreadySaved = Boolean(
@@ -94,6 +75,7 @@ export default function CartDrawer({
     setStep('bag')
     setError('')
     setConfirmedOrder(null)
+    setPaymentScreenshot(null)
     onClose()
   }
 
@@ -133,8 +115,10 @@ export default function CartDrawer({
       phone: null,
       address: null,
       city: null,
-      paymentMethod: 'Razorpay',
+      paymentMethod: 'UPI',
+      transactionId: '',
     })
+    setPaymentScreenshot(null)
     if (onOrderComplete) onOrderComplete(order)
   }
 
@@ -144,97 +128,51 @@ export default function CartDrawer({
       setError('Please accept our Terms & Conditions, Refund Policy, and Privacy Policy to continue.')
       return
     }
+    if (checkoutValues.paymentMethod === 'UPI' && !checkoutValues.transactionId.trim()) {
+      setError('Please enter your UPI Transaction ID / UTR number.')
+      return
+    }
     setSubmitting(true)
     setError('')
 
+    const orderItems = items.map((item) => ({
+      productId: item.product.id,
+      name: item.product.name,
+      category: item.product.category,
+      size: item.size,
+      price: item.product.price,
+      qty: item.qty,
+    }))
     const orderPayload = {
       ...checkoutValues,
-      items: items.map((item) => ({
-        productId: item.product.id,
-        name: item.product.name,
-        category: item.product.category,
-        size: item.size,
-        price: item.product.price,
-        qty: item.qty,
-      })),
-    }
-
-    if (checkoutValues.paymentMethod === 'Razorpay') {
-      try {
-        const scriptReady = await loadRazorpayScript()
-        if (!scriptReady || typeof window.Razorpay !== 'function') {
-          throw new Error('Unable to load Razorpay Checkout. Please check your connection and try again.')
-        }
-
-        const session = await apiRequest('/api/orders/razorpay/create', {
-          method: 'POST',
-          auth: 'customer',
-          body: JSON.stringify(orderPayload),
-        })
-
-        const rzp = new window.Razorpay({
-          key: session.keyId,
-          amount: session.amount,
-          currency: session.currency || 'INR',
-          name: 'Vani Garments',
-          description: `Order ${session.orderNumber}`,
-          order_id: session.razorpayOrderId,
-          prefill: session.prefill || {
-            name: checkoutValues.customerName,
-            email: checkoutValues.email,
-            contact: checkoutValues.phone,
-          },
-          notes: {
-            orderNumber: session.orderNumber,
-          },
-          theme: {
-            color: '#8c3d59',
-          },
-          modal: {
-            ondismiss: () => {
-              setSubmitting(false)
-              setError('Payment cancelled. Your bag is saved — you can try again anytime.')
-            },
-          },
-          handler: async (response) => {
-            try {
-              const verifiedOrder = await apiRequest('/api/orders/razorpay/verify', {
-                method: 'POST',
-                auth: 'customer',
-                body: JSON.stringify({
-                  razorpay_order_id: response.razorpay_order_id,
-                  razorpay_payment_id: response.razorpay_payment_id,
-                  razorpay_signature: response.razorpay_signature,
-                }),
-              })
-              finalizeConfirmedOrder(verifiedOrder)
-            } catch (verifyErr) {
-              setError(verifyErr.message)
-            } finally {
-              setSubmitting(false)
-            }
-          },
-        })
-
-        rzp.on('payment.failed', (resp) => {
-          setSubmitting(false)
-          setError(resp?.error?.description || 'Payment failed. Please try another method or retry.')
-        })
-
-        rzp.open()
-      } catch (err) {
-        setError(err.message)
-        setSubmitting(false)
-      }
-      return
+      items: orderItems,
     }
 
     try {
-      const order = await apiRequest('/api/orders', {
-        method: 'POST',
-        auth: 'customer',
-        body: JSON.stringify(orderPayload),
-      })
+      let order
+      if (checkoutValues.paymentMethod === 'UPI') {
+        const fd = new FormData()
+        fd.append('customerName', checkoutValues.customerName)
+        fd.append('email', checkoutValues.email)
+        fd.append('phone', checkoutValues.phone)
+        fd.append('address', checkoutValues.address)
+        fd.append('city', checkoutValues.city)
+        fd.append('paymentMethod', 'UPI')
+        fd.append('transactionId', checkoutValues.transactionId.trim())
+        fd.append('items', JSON.stringify(orderItems))
+        if (paymentScreenshot) fd.append('paymentScreenshot', paymentScreenshot)
+        order = await apiRequest('/api/orders', {
+          method: 'POST',
+          auth: 'customer',
+          body: fd,
+        })
+      } else {
+        order = await apiRequest('/api/orders', {
+          method: 'POST',
+          auth: 'customer',
+          body: JSON.stringify({ ...orderPayload, paymentMethod: 'COD' }),
+        })
+      }
       finalizeConfirmedOrder(order)
     } catch (err) {
       setError(err.message)
@@ -275,12 +213,18 @@ export default function CartDrawer({
             <p>
               Thank you, {confirmedOrder.customerName}. Your order for{' '}
               <strong>{formatPrice(confirmedOrder.total)}</strong> has been{' '}
-              {confirmedOrder.paymentStatus === 'paid' ? 'paid and confirmed' : 'received'}.
+              {confirmedOrder.paymentStatus === 'paid' || confirmedOrder.paymentStatus === 'verified'
+                ? 'paid and confirmed'
+                : confirmedOrder.paymentMethod === 'UPI'
+                  ? 'received and is pending manual payment verification'
+                  : 'received'}.
             </p>
-            {confirmedOrder.razorpayPaymentId && (
-              <p style={{ fontSize: '0.82rem', opacity: 0.78 }}>
-                Razorpay Payment ID: {confirmedOrder.razorpayPaymentId}
-              </p>
+            {confirmedOrder.paymentMethod === 'UPI' && (
+              <div className="upi-confirm-note">
+                <p><strong>Payment status:</strong> Pending verification</p>
+                {confirmedOrder.transactionId && <p><strong>UTR / Txn ID:</strong> {confirmedOrder.transactionId}</p>}
+                <p>Our team will verify the payment in our UPI account before processing your order. You’ll be notified by email after verification.</p>
+              </div>
             )}
             <button className="button button-primary" type="button" onClick={handleClose}>
               Continue shopping
@@ -419,15 +363,90 @@ export default function CartDrawer({
                   value={checkoutValues.paymentMethod}
                   onChange={(e) => setForm((p) => ({ ...p, paymentMethod: e.target.value }))}
                 >
-                  <option value="Razorpay">Pay Online (Razorpay — UPI, Card, Netbanking)</option>
+                  <option value="UPI">UPI QR (Manual verification)</option>
                   <option value="COD">Cash on Delivery</option>
                 </select>
-                {checkoutValues.paymentMethod === 'Razorpay' && razorpayConfig.loaded && !razorpayConfig.razorpayEnabled && (
-                  <p className="checkout-error">
-                    Razorpay keys are not configured on the server yet. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to server/.env or select Cash on Delivery.
-                  </p>
-                )}
               </div>
+
+              {checkoutValues.paymentMethod === 'UPI' && (
+                <div className="upi-pay-box">
+                  <div className="upi-pay-head">
+                    <div>
+                      <p className="eyebrow">Manual UPI payment</p>
+                      <h3>Scan &amp; pay {formatPrice(total)}</h3>
+                      <p className="upi-pay-sub">Pay the exact amount, then submit your UTR for verification.</p>
+                    </div>
+                    <strong className="upi-pay-amount">{formatPrice(total)}</strong>
+                  </div>
+                  <div className="upi-pay-body">
+                    <div className="upi-qr-wrap">
+                      <img
+                        src="https://ik.imagekit.io/cyberyogesh14/qr.jpeg"
+                        alt="Vani Garments UPI QR code"
+                        className="upi-qr-image"
+                        loading="lazy"
+                      />
+                      <button
+                        type="button"
+                        className="button button-outline upi-download-btn"
+                        onClick={async () => {
+                          try {
+                            const res = await fetch('https://ik.imagekit.io/cyberyogesh14/qr.jpeg')
+                            const blob = await res.blob()
+                            const url = URL.createObjectURL(blob)
+                            const a = document.createElement('a')
+                            a.href = url
+                            a.download = 'vani-garments-upi-qr.jpeg'
+                            document.body.appendChild(a)
+                            a.click()
+                            a.remove()
+                            URL.revokeObjectURL(url)
+                          } catch {
+                            window.open('https://ik.imagekit.io/cyberyogesh14/qr.jpeg', '_blank')
+                          }
+                        }}
+                      >
+                        Download QR
+                      </button>
+                    </div>
+                    <div className="upi-pay-details">
+                      <ol className="upi-steps">
+                        <li>Scan the QR code using any UPI app.</li>
+                        <li>Pay the exact order amount (<strong>{formatPrice(total)}</strong>).</li>
+                        <li>Copy your UPI Transaction ID / UTR number.</li>
+                        <li>Enter the transaction ID below and upload screenshot (optional).</li>
+                        <li>Submit the order for manual verification.</li>
+                      </ol>
+                      <div className="checkout-field">
+                        <label htmlFor="co-utr">UPI Transaction ID / UTR *</label>
+                        <input
+                          id="co-utr"
+                          required
+                          value={checkoutValues.transactionId}
+                          onChange={(e) => setForm((p) => ({ ...p, transactionId: e.target.value }))}
+                          placeholder="e.g. 432198765432"
+                          autoComplete="off"
+                          minLength={8}
+                          maxLength={40}
+                        />
+                      </div>
+                      <div className="checkout-field">
+                        <label htmlFor="co-pay-ss">Payment screenshot (optional)</label>
+                        <input
+                          id="co-pay-ss"
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,image/avif"
+                          onChange={(e) => setPaymentScreenshot(e.target.files?.[0] || null)}
+                        />
+                        {paymentScreenshot && <p className="upi-file-note">Selected: {paymentScreenshot.name}</p>}
+                      </div>
+                      <p className="upi-verify-note">
+                        <ShieldIcon size={14} /> Your payment will be manually verified by our team after checking the actual UPI transaction. A UTR/screenshot alone is not auto-approved.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
               <label className="checkout-terms-row">
                 <input
                   type="checkbox"
@@ -479,11 +498,11 @@ export default function CartDrawer({
                 </button>
                 <button className="button button-primary drawer-checkout" type="submit" disabled={submitting}>
                   {submitting
-                    ? checkoutValues.paymentMethod === 'Razorpay'
-                      ? 'Opening Razorpay...'
+                    ? checkoutValues.paymentMethod === 'UPI'
+                      ? 'Submitting for verification...'
                       : 'Placing order...'
-                    : checkoutValues.paymentMethod === 'Razorpay'
-                      ? `Pay ${formatPrice(total)}`
+                    : checkoutValues.paymentMethod === 'UPI'
+                      ? `Submit UPI order (${formatPrice(total)})`
                       : 'Place order'}
                 </button>
               </div>

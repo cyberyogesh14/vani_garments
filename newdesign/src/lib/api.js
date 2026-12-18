@@ -7,6 +7,8 @@ try {
   // Ignore storage access errors
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || '').trim().replace(/\/$/, '')
+
 export async function apiRequest(path, options = {}) {
   const { headers: customHeaders, ...rest } = options
   const fetchOptions = { ...rest }
@@ -17,7 +19,7 @@ export async function apiRequest(path, options = {}) {
     ...(customHeaders || {}),
   }
 
-  const res = await fetch(path, {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
     ...fetchOptions,
     credentials: 'include',
     headers,

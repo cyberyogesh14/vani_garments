@@ -90,7 +90,7 @@ export default function Footer({ onAdminOpen, onOpenPolicy }) {
       <div className="footer-bottom section-wrap">
         <p>© 2026 Vani Garments. All rights reserved.</p>
         <div className="payment-pills">
-          <span>Razorpay</span><span>UPI</span><span>VISA</span><span>Mastercard</span><span>COD</span>
+          <span>UPI</span><span>COD</span>
         </div>
       </div>
     </footer>

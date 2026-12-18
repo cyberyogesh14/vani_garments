@@ -598,30 +598,17 @@
 }
 
 .quick-view-button {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  bottom: 30px;
-  width: 82%;
   border: none;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.96);
-  color: var(--rose-deep);
+  border-radius: 999px;
+  background: rgba(47, 30, 37, 0.92);
+  color: #fff;
   font-size: 11px;
-  letter-spacing: 1px;
+  letter-spacing: 1.3px;
   text-transform: uppercase;
   font-weight: 700;
-  padding: 11px;
+  padding: 10px 14px;
   box-shadow: 0 8px 18px rgba(150, 80, 105, 0.14);
-  opacity: 0;
-  transform: translate(-50%, 10px);
-  transition: opacity 0.25s ease, transform 0.25s ease;
-}
-
-.product-card:hover .quick-view-button,
-.quick-view-button:focus-visible {
-  opacity: 1;
-  transform: translate(-50%, 0);
+  transition: background 0.2s ease;
 }
 
 .product-info {
@@ -1666,7 +1653,6 @@
   .product-badge { top: 18px; left: 18px; font-size: 9px; }
   .product-discount { bottom: 18px; left: 18px; font-size: 9px; }
   .wishlist-button { top: 16px; right: 16px; width: 32px; height: 32px; }
-  .quick-view-button { bottom: 20px; padding: 9px; }
   .product-info { padding: 4px 12px 16px; }
   .product-info h3 { font-size: 15px; min-height: 38px; }
   .price-row strong { font-size: 15px; }
@@ -2027,56 +2013,6 @@
   border: 1px solid var(--line);
 }
 
-.admin-order-wa {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px dashed var(--line);
-}
-
-.admin-order-wa-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.admin-wa-pill {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
-  padding: 4px 9px;
-  border-radius: 2px;
-  border: 1px solid var(--line);
-  background: var(--off-white);
-  color: var(--rose-dark);
-}
-
-.admin-wa-pill.status-sent {
-  background: #edf7f0;
-  color: #1f6b3b;
-  border-color: #c5e6d0;
-}
-
-.admin-wa-pill.status-failed {
-  background: #fdf0f1;
-  color: #a12b38;
-  border-color: #f3c8cd;
-}
-
-.admin-wa-pill.status-pending {
-  background: #fbf6eb;
-  color: #8a6116;
-  border-color: #ecdcb8;
-}
-
 .admin-wa-detail code {
   font-size: 11px;
   background: var(--off-white);
@@ -2086,11 +2022,6 @@
 
 .admin-wa-error {
   color: #a12b38;
-  font-size: 11px;
-}
-
-.admin-wa-retry-btn {
-  padding: 6px 12px;
   font-size: 11px;
 }
 
@@ -3201,7 +3132,7 @@
   gap: 6px;
 }
 
-/* Legal & Razorpay Policy Modal + Checkout T&C */
+/* Legal Policy Modal + Checkout T&C */
 .policy-modal-root {
   z-index: 120;
 }
